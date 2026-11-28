@@ -11,6 +11,7 @@
 | 8 | РК1; BUILD SPRINT: каркас Liquidity Vault | Config аккаунты, пайдаланушы PDA-сы, share-токен | [`week-8/`](./week-8) |
 | 9 | Vault: депозит және share-токендер | `deposit` — токен салу → share алу | [`week-9/`](./week-9) |
 | 10 | CPI және vault-тан шығару | `withdraw` — share жағу → PDA қолтаңбасымен қайтару | [`week-10/`](./week-10) |
+| 11 | AMM және CLMM (Raydium) | Тест токендері, devnet CLMM пулы, vault стратегиясы | [`week-11/`](./week-11) |
 
 ## Іске қосу
 
