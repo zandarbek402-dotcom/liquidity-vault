@@ -1,0 +1,23 @@
+# 🏦 Liquidity Vault — Solana Superteam курсы (8–13 апталар)
+
+Сквозной жоба: пайдаланушы токендерін қабылдап, оларды **Raydium CLMM** ликвидтілік пулына орналастыратын DeFi-vault.
+
+`Anchor 0.30.1` · `SPL Token` · `PDA` · `CPI` · `Raydium CLMM`
+
+Әр апта — өз папкасындағы толық Anchor жобасы. Әр келесі апта алдыңғысының үстіне құрылады.
+
+| Апта | Тақырып | Не жасалды | Папка |
+|:---:|---|---|---|
+| 8 | РК1; BUILD SPRINT: каркас Liquidity Vault | Config аккаунты, пайдаланушы PDA-сы, share-токен | [`week-8/`](./week-8) |
+
+## Іске қосу
+
+```bash
+cd week-N
+yarn install
+anchor keys sync
+anchor build
+anchor test
+```
+
+Талаптар: Rust, Solana CLI ≥ 1.18, Anchor CLI 0.30.1, Node 18+, Yarn.
