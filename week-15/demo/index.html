@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Liquidity Vault — Demo Day</title>
+<style>
+:root{--bg:#0d0f14;--card:#161a22;--line:#262c38;--text:#e8ebf1;--muted:#8a93a6;--accent:#14f195;--accent2:#9945ff;--bad:#ff6b6b;--warn:#ffc857;font-family:Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:1180px;margin:0 auto;padding:16px 20px 40px}
+header{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.brand{display:flex;gap:12px;align-items:center}.brand h1{font-size:20px;margin:0}.brand p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+.logo{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:22px;background:linear-gradient(135deg,var(--accent2),var(--accent));color:#0d0f14}
+.badge{font-size:11px;font-weight:700;padding:3px 8px;border-radius:99px;background:#2a2416;color:var(--warn);border:1px solid #5a4a20;margin-left:8px;vertical-align:middle}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid{display:grid;gap:14px}.stats{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}
+.main{grid-template-columns:1.15fr 1fr}@media(max-width:900px){.main{grid-template-columns:1fr}}
+.stat span{font-size:12px;color:var(--muted)}.stat b{display:block;font-size:20px;margin-top:4px;font-variant-numeric:tabular-nums}
+h2{font-size:15px;margin:0 0 12px}.muted{color:var(--muted)}.small{font-size:12px}
+.btn{border:1px solid var(--line);background:#1e2430;color:var(--text);border-radius:10px;padding:9px 14px;font-size:13px;font-weight:600;cursor:pointer;white-space:nowrap}
+.btn:hover:not(:disabled){border-color:var(--accent2)}.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.primary{background:var(--accent);color:#0d0f14;border-color:var(--accent)}.btn.danger{border-color:#5a2a2a;color:var(--bad)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+input{background:#0f1219;color:var(--text);border:1px solid var(--line);border-radius:10px;padding:9px 12px;font-size:14px;width:120px}
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:14px;margin:0}.kv dt{color:var(--muted)}.kv dd{margin:0;font-variant-numeric:tabular-nums}
+.pill{padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600}.ok{background:#10261d;color:var(--accent)}.bad{background:#2a1718;color:var(--bad)}.idle{background:#1e2430;color:var(--muted)}
+.steps{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.step{font-size:12px;padding:5px 10px;border-radius:99px;border:1px solid var(--line);color:var(--muted)}
+.step.done{color:var(--accent);border-color:#1d5a40}.step.cur{color:#0d0f14;background:var(--accent);border-color:var(--accent);font-weight:700}
+.guide{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.guide p{margin:0;font-size:14px;max-width:760px}
+.section{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+.log{list-style:none;padding:0;margin:0;font-size:12.5px;display:grid;gap:5px;max-height:220px;overflow:auto}
+.log .sig{color:var(--accent2);font-family:ui-monospace,Menlo,monospace}
+.log .err{color:var(--bad)}
+svg text{fill:var(--muted);font-size:11px}
+.toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#2a1718;color:var(--bad);border:1px solid #5a2a2a;padding:10px 16px;border-radius:12px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+.toast.show{opacity:1}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand"><div class="logo">◎</div><div>
+    <h1>Liquidity Vault <span class="badge">DEMO · симуляция</span></h1>
+    <p>Депозит → share-токен → Raydium CLMM стратегиясы · Solana Demo Day</p></div></div>
+  <div class="row"><button class="btn" id="reset">↺ Қайта бастау</button><button class="btn primary" id="connect">Әмиянды қосу</button></div>
+</header>
+
+<div class="card" style="margin-bottom:14px">
+  <div class="steps" id="steps"></div>
+  <div class="guide"><p id="guideText"></p><button class="btn primary" id="auto">▶ Қадамды орындау</button></div>
+</div>
+
+<div class="grid stats" style="margin-bottom:14px">
+  <div class="card stat"><span>TVL (total_assets)</span><b id="tvl">0</b></div>
+  <div class="card stat"><span>Share бағасы</span><b id="sprice">1.0000</b></div>
+  <div class="card stat"><span>Vault-тағы бос VLTA</span><b id="liquid">0</b></div>
+  <div class="card stat"><span>Стратегияда</span><b id="alloc">0</b></div>
+  <div class="card stat"><span>Пул бағасы (VLTB/VLTA)</span><b id="pprice">1.0000</b></div>
+  <div class="card stat"><span>Жиналған комиссия</span><b id="fees">0</b></div>
+</div>
+
+<div class="grid main">
+  <div class="grid">
+    <div class="card">
+      <h2>📈 Raydium CLMM пулы — баға және позиция диапазоны</h2>
+      <svg id="chart" viewBox="0 0 600 220" width="100%" height="220"></svg>
+      <dl class="kv" style="margin-top:8px">
+        <dt>Позиция</dt><dd id="posState"><span class="pill idle">Позиция жоқ</span></dd>
+        <dt>Диапазон</dt><dd id="posRange">—</dd>
+        <dt>Ликвидтілік</dt><dd id="posAmt">—</dd>
+      </dl>
+    </div>
+    <div class="card">
+      <h2>🧾 Транзакциялар</h2>
+      <ul class="log" id="log"><li class="muted">Әзірге жоқ</li></ul>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <h2>👤 Пайдаланушы</h2>
+      <dl class="kv">
+        <dt>Әмиян</dt><dd id="wallet">қосылмаған</dd>
+        <dt>VLTA балансы</dt><dd id="uTok">—</dd>
+        <dt>Share балансы</dt><dd id="uSh">—</dd>
+        <dt>Share құны</dt><dd id="uVal">—</dd>
+      </dl>
+      <div class="section row">
+        <input id="depAmt" value="1000" inputmode="decimal" /><button class="btn primary" id="dep">Депозит</button>
+        <input id="wdAmt" value="500" inputmode="decimal" /><button class="btn" id="wd">Шығару (share)</button>
+      </div>
+      <p class="small muted" id="preview" style="margin:8px 0 0"></p>
+    </div>
+
+    <div class="card">
+      <h2>🛠️ Vault әкімшісі (стратегия)</h2>
+      <dl class="kv">
+        <dt>Стратегия VLTA</dt><dd id="sA">0</dd>
+        <dt>Стратегия VLTB</dt><dd id="sB">0</dd>
+      </dl>
+      <div class="section row"><input id="allocAmt" value="800" /><button class="btn" id="allocBtn">allocate</button><button class="btn" id="deallocBtn">deallocate</button></div>
+      <div class="section row"><input id="swapAmt" value="400" /><button class="btn" id="swapBtn">swap_via_raydium VLTA→VLTB</button></div>
+      <div class="section row"><input id="rangePct" value="5" style="width:70px" /><span class="small muted">± %</span><button class="btn" id="openBtn">open_position</button><button class="btn" id="collectBtn">collect</button><button class="btn" id="rebBtn">rebalance</button><button class="btn danger" id="closeBtn">close</button></div>
+      <div class="section row"><span class="small muted">Нарық:</span><button class="btn" id="tradeBtn">🔁 Саудалар (комиссия)</button><button class="btn" id="pumpBtn">📈 Бағаны көтеру</button><button class="btn" id="dumpBtn">📉 Бағаны түсіру</button></div>
+    </div>
+  </div>
+</div>
+<p class="small muted" style="text-align:center;margin-top:18px">Бұл бет — on-chain бағдарламаның логикасын (math.rs, қателер, PDA тексерістері) браузерде қайталайтын симуляция. Нақты нұсқа: <code>week-14/app</code> (devnet).</p>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+// ─────────────────── Модель: on-chain бағдарламаның логикасы ───────────────────
+const D = 1_000_000n;                       // 6 decimals
+const FEE_RATE = 0.0025;                    // Raydium пул комиссиясы 0.25%
+const POOL_L = 200_000;                     // пулдың басқа LP-лерінің виртуалды ликвидтілігі
+const $ = (id) => document.getElementById(id);
+const fmt = (raw, f = 2) => { const n = Number(raw) / 1e6; return n.toLocaleString("ru-RU", { maximumFractionDigits: f, minimumFractionDigits: n % 1 && f ? Math.min(2, f) : 0 }).replace(/ /g, " "); };
+const toRaw = (s) => { const v = Number(String(s).replace(",", ".")); if (!isFinite(v) || v < 0) throw new Error("ZeroAmount"); return BigInt(Math.round(v * 1e6)); };
+
+const ERR = {
+  ZeroAmount: "Сома нөлден үлкен болуы керек", VaultPaused: "Vault тоқтатылған", DepositCapExceeded: "Депозит лимитінен асады",
+  ZeroShares: "Share саны 0 болады", InsufficientShares: "Share жеткіліксіз", InsufficientBalance: "Әмиянда токен жеткіліксіз",
+  InsufficientLiquidity: "Vault-та бос VLTA жеткіліксіз — алдымен deallocate", InsufficientStrategyBalance: "Стратегияда токен жеткіліксіз",
+  PositionAlreadyOpen: "Позиция ашық тұр", InvalidTickRange: "Диапазон дұрыс емес", SlippageExceeded: "Slippage шегінен асты", NoOpenPosition: "Ашық позиция жоқ", NotConnected: "Алдымен әмиянды қосыңыз",
+};
+const fail = (code) => { throw new Error(code); };
+
+function fresh() {
+  return {
+    connected: false,
+    user: { tok: 10_000n * D, sh: 0n },
+    vault: { total: 0n, liquid: 0n, supply: 0n, cap: 100_000n * D },
+    strat: { a: 0n, b: 0n, allocated: 0n, fees: 0 },
+    price: 1.0, hist: [1.0],
+    pos: null, // {lo, hi, L, a, b}
+    step: 0, log: [],
+  };
+}
+let S = fresh();
+
+// math.rs көшірмесі
+const sharesFor = (amt) => (S.vault.supply === 0n || S.vault.total === 0n) ? amt : amt * S.vault.supply / S.vault.total;
+const assetsFor = (sh) => S.vault.supply === 0n ? fail("InsufficientShares") : sh * S.vault.total / S.vault.supply;
+const sig = () => Array.from({ length: 6 }, () => "123456789ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz"[Math.random() * 58 | 0]).join("") + "…";
+
+function tx(label, fn) {
+  try {
+    if (!S.connected) fail("NotConnected");
+    fn();
+    S.log.unshift({ t: new Date().toLocaleTimeString(), label, sig: sig() });
+  } catch (e) {
+    const code = e.message;
+    S.log.unshift({ t: new Date().toLocaleTimeString(), label: `${label}: ${ERR[code] ?? code}`, err: true });
+    toast(ERR[code] ?? code);
+  }
+  render();
+}
+
+// ── Пайдаланушы нұсқаулықтары ──
+function deposit(amt) {
+  if (amt <= 0n) fail("ZeroAmount");
+  if (S.vault.total + amt > S.vault.cap) fail("DepositCapExceeded");
+  if (amt > S.user.tok) fail("InsufficientBalance");
+  const sh = sharesFor(amt); if (sh === 0n) fail("ZeroShares");
+  S.user.tok -= amt; S.vault.liquid += amt; S.vault.total += amt; S.vault.supply += sh; S.user.sh += sh;
+}
+function withdraw(sh) {
+  if (sh <= 0n) fail("ZeroAmount");
+  if (sh > S.user.sh) fail("InsufficientShares");
+  const out = assetsFor(sh); if (out > S.vault.liquid) fail("InsufficientLiquidity");
+  S.user.sh -= sh; S.vault.supply -= sh; S.vault.total -= out; S.vault.liquid -= out; S.user.tok += out;
+}
+// ── Әкімші нұсқаулықтары ──
+function allocate(amt) { if (amt <= 0n) fail("ZeroAmount"); if (amt > S.vault.liquid) fail("InsufficientLiquidity"); S.vault.liquid -= amt; S.strat.a += amt; S.strat.allocated += amt; }
+function deallocate(amt) { if (amt <= 0n) fail("ZeroAmount"); if (amt > S.strat.a) fail("InsufficientStrategyBalance"); S.strat.a -= amt; S.vault.liquid += amt; S.strat.allocated -= amt > S.strat.allocated ? S.strat.allocated : amt; }
+function marketSwap(amountA) { // VLTA сату (оң) / сатып алу (теріс) — пул бағасын жылжытады
+  const sp = Math.sqrt(S.price), x = POOL_L / sp;
+  const x2 = Math.max(1, x + amountA * (1 - FEE_RATE));
+  S.price = (POOL_L / x2) ** 2;
+  return POOL_L * (sp - POOL_L / x2); // алынған VLTB
+}
+function swapAtoB(amt) {
+  if (amt <= 0n) fail("ZeroAmount"); if (amt > S.strat.a) fail("InsufficientStrategyBalance");
+  const outB = marketSwap(Number(amt) / 1e6);
+  const minOut = (Number(amt) / 1e6) * S.hist.at(-1) * 0.95; // 5% slippage шегі
+  if (outB < minOut) fail("SlippageExceeded");
+  S.strat.a -= amt; S.strat.b += BigInt(Math.floor(outB * 1e6)); S.hist.push(S.price);
+}
+function amountsFor(L, lo, hi, P) { // Uniswap v3 / Raydium CLMM формулалары
+  const sa = Math.sqrt(lo), sb = Math.sqrt(hi), sp = Math.min(Math.max(Math.sqrt(P), sa), sb);
+  return { a: L * (1 / sp - 1 / sb), b: L * (sp - sa) };
+}
+function openPosition(pct) {
+  if (S.pos) fail("PositionAlreadyOpen");
+  if (!(pct > 0 && pct < 100)) fail("InvalidTickRange");
+  const P = S.price, lo = P * (1 - pct / 100), hi = P * (1 + pct / 100);
+  const aMax = Number(S.strat.a) / 1e6, bMax = Number(S.strat.b) / 1e6;
+  if (aMax === 0 || bMax === 0) fail("InsufficientStrategyBalance");
+  const one = amountsFor(1, lo, hi, P);
+  const L = Math.min(aMax / one.a, bMax / one.b) * 0.999;
+  const u = amountsFor(L, lo, hi, P);
+  S.pos = { lo, hi, L, fees: 0 };
+  S.strat.a -= BigInt(Math.ceil(u.a * 1e6)); S.strat.b -= BigInt(Math.ceil(u.b * 1e6));
+}
+function posComposition() { return amountsFor(S.pos.L, S.pos.lo, S.pos.hi, S.price); }
+function rebalance(pct) {
+  closePosition();
+  // Жаңа позиция үшін токендерді 50/50 құнға теңестіру (Raydium swap арқылы)
+  const P = S.price, a = Number(S.strat.a) / 1e6, b = Number(S.strat.b) / 1e6, half = (a * P + b) / 2;
+  if (b > half) { const dA = (b - half) / P; marketSwap(-dA); S.strat.b -= BigInt(Math.floor((b - half) * 1e6)); S.strat.a += BigInt(Math.floor(dA * (1 - FEE_RATE) * 1e6)); }
+  else if (a * P > half) { const dA = (a * P - half) / P; const out = marketSwap(dA); S.strat.a -= BigInt(Math.floor(dA * 1e6)); S.strat.b += BigInt(Math.floor(out * 1e6)); }
+  S.hist.push(S.price);
+  openPosition(pct);
+}
+function inRange() { return S.pos && S.price >= S.pos.lo && S.price < S.pos.hi; }
+function collect() { if (!S.pos) fail("NoOpenPosition"); const f = S.pos.fees; S.strat.b += BigInt(Math.floor(f * 1e6)); S.strat.fees += f; S.pos.fees = 0; return f; }
+function closePosition() {
+  if (!S.pos) fail("NoOpenPosition");
+  collect(); const c = posComposition();
+  S.strat.a += BigInt(Math.floor(c.a * 1e6)); S.strat.b += BigInt(Math.floor(c.b * 1e6)); S.pos = null;
+}
+function trades() { // нарықтағы басқа трейдерлер: көлем → комиссия (тек диапазон ішінде)
+  for (let i = 0; i < 8; i++) {
+    const vol = 300 + Math.random() * 500, dir = i % 2 ? 1 : -1;
+    marketSwap(dir * vol / S.price ** 0.5 * 0.9);
+    if (inRange()) { const c = posComposition(); const v = c.a * S.price + c.b; const share = v / (v + POOL_L * 0.02); S.pos.fees += vol * FEE_RATE * share; }
+    S.hist.push(S.price);
+  }
+}
+function movePrice(pct) { const target = S.price * (1 + pct / 100); for (let i = 0; i < 6; i++) { S.price += (target - S.price) / (6 - i) ; S.hist.push(S.price); } }
+
+// ── Демо сценарийі (Demo Day: депозит → swap → CLMM позиция) ──
+const STEPS = [
+  { name: "Әмиян", text: "<b>1. Әмиянды қосамыз.</b> Пайдаланушы Phantom арқылы кіреді — бағдарлама кілттерді ешқашан көрмейді.", run: () => connect() },
+  { name: "Депозит", text: "<b>2. Депозит.</b> 1 000 VLTA саламыз → бірінші депозит болғандықтан share 1:1 беріледі (ERC-4626 стилі). Бірінші рет <code>init_user + deposit</code> бір транзакцияда.", run: () => tx("deposit 1 000 VLTA", () => deposit(1000n * D)) },
+  { name: "Allocate", text: "<b>3. Allocate.</b> Әкімші 800 VLTA-ны стратегияға бөледі. TVL өзгермейді — капитал тек басқа PDA-ға ауысады.", run: () => tx("allocate 800", () => allocate(800n * D)) },
+  { name: "Swap", text: "<b>4. Swap.</b> Позиция үшін екі токен керек: 400 VLTA-ны Raydium арқылы VLTB-ға айырбастаймыз. <code>minimum_amount_out</code> — slippage қорғанысы.", run: () => tx("swap_via_raydium 400 VLTA→VLTB", () => swapAtoB(400n * D)) },
+  { name: "Позиция", text: "<b>5. CLMM позиция.</b> Ағымдағы баға ±5% диапазонында позиция ашамыз. NFT иесі — <code>vault_authority</code> PDA.", run: () => tx("open_position ±5%", () => openPosition(5)) },
+  { name: "Саудалар", text: "<b>6. Нарық жұмыс істейді.</b> Басқа трейдерлер саудаласады → баға диапазон ішінде болғанда позиция комиссия табады 🟢.", run: () => tx("нарық саудалары", trades) },
+  { name: "Collect", text: "<b>7. Комиссия жинау.</b> <code>decrease_liquidity(0)</code> — ликвидтілік тиіспейді, тек комиссия стратегия аккаунтына түседі.", run: () => tx("collect fees", collect) },
+  { name: "Баға шықты", text: "<b>8. Баға диапазоннан шықты 🔴.</b> Позиция енді комиссия таппайды және толық бір токенге айналды.", run: () => tx("баға +8%", () => movePrice(8)) },
+  { name: "Rebalance", text: "<b>9. Rebalance.</b> Позицияны жабамыз (decrease all + close) да, жаңа баға айналасында қайта ашамыз.", run: () => tx("rebalance ±5%", () => rebalance(5)) },
+  { name: "Шығару", text: "<b>10. Шығару.</b> Пайдаланушы 150 share жағып, токенін қайтарады. Pause кезінде де шығу ашық — қаражат бұғатталмайды.", run: () => tx("withdraw 150 share", () => withdraw(150n * D)) },
+];
+
+function connect() { S.connected = true; S.log.unshift({ t: new Date().toLocaleTimeString(), label: "Phantom қосылды: 7xKp…9vQe", sig: "" }); render(); }
+
+// ── Рендер ──
+function render() {
+  $("tvl").textContent = fmt(S.vault.total);
+  $("sprice").textContent = (S.vault.supply === 0n ? 1 : Number(S.vault.total) / Number(S.vault.supply)).toFixed(4);
+  $("liquid").textContent = fmt(S.vault.liquid);
+  $("alloc").textContent = fmt(S.strat.allocated);
+  $("pprice").textContent = S.price.toFixed(4);
+  $("fees").textContent = (S.strat.fees + (S.pos?.fees ?? 0)).toFixed(3) + " VLTB";
+  $("wallet").textContent = S.connected ? "7xKp…9vQe (Phantom)" : "қосылмаған";
+  $("connect").textContent = S.connected ? "7xKp…9vQe" : "Әмиянды қосу";
+  $("uTok").textContent = S.connected ? fmt(S.user.tok) + " VLTA" : "—";
+  $("uSh").textContent = S.connected ? fmt(S.user.sh) : "—";
+  $("uVal").textContent = S.connected && S.vault.supply > 0n ? fmt(S.user.sh * S.vault.total / S.vault.supply) + " VLTA" : "—";
+  $("sA").textContent = fmt(S.strat.a) + " VLTA"; $("sB").textContent = fmt(S.strat.b) + " VLTB";
+  if (S.pos) {
+    $("posState").innerHTML = inRange() ? '<span class="pill ok">🟢 Диапазон ішінде — комиссия жиналуда</span>' : '<span class="pill bad">🔴 Диапазоннан тыс — rebalance керек</span>';
+    $("posRange").textContent = `${S.pos.lo.toFixed(4)} – ${S.pos.hi.toFixed(4)} VLTB/VLTA`;
+    const c = posComposition(); $("posAmt").textContent = `${c.a.toFixed(1)} VLTA + ${c.b.toFixed(1)} VLTB · жиналмаған комиссия ${S.pos.fees.toFixed(3)}`;
+  } else { $("posState").innerHTML = '<span class="pill idle">Позиция жоқ</span>'; $("posRange").textContent = "—"; $("posAmt").textContent = "—"; }
+
+  // Алдын ала есеп
+  try { const a = toRaw($("depAmt").value); const w = toRaw($("wdAmt").value);
+    $("preview").textContent = `Депозит → ≈ ${fmt(sharesFor(a), 4)} share · Шығару → ≈ ${S.vault.supply ? fmt(w * S.vault.total / S.vault.supply, 4) : 0} VLTA`;
+  } catch { $("preview").textContent = ""; }
+
+  // Қадамдар
+  $("steps").innerHTML = STEPS.map((s, i) => `<span class="step ${i < S.step ? "done" : i === S.step ? "cur" : ""}">${i + 1}. ${s.name}</span>`).join("");
+  $("guideText").innerHTML = S.step < STEPS.length ? STEPS[S.step].text : "<b>✅ Демо аяқталды.</b> Кез келген батырманы қолмен басып көріңіз немесе «Қайта бастау».";
+  $("auto").disabled = S.step >= STEPS.length;
+
+  // Журнал
+  $("log").innerHTML = S.log.length ? S.log.slice(0, 40).map((l) => `<li><span class="muted">${l.t}</span> <span class="${l.err ? "err" : ""}">${l.label}</span> ${l.sig ? `<span class="sig">${l.sig} ✓</span>` : ""}</li>`).join("") : '<li class="muted">Әзірге жоқ</li>';
+  drawChart();
+}
+
+function drawChart() {
+  const W = 600, H = 220, P = 28, h = S.hist.slice(-60);
+  const vals = [...h]; if (S.pos) vals.push(S.pos.lo, S.pos.hi);
+  let mn = Math.min(...vals), mx = Math.max(...vals); const pad = (mx - mn || 0.02) * 0.25; mn -= pad; mx += pad;
+  const y = (v) => H - P - (v - mn) / (mx - mn) * (H - 2 * P);
+  const x = (i) => 46 + i * (W - 60) / Math.max(1, h.length - 1);
+  let s = "";
+  for (let k = 0; k <= 4; k++) { const v = mn + (mx - mn) * k / 4; s += `<line x1="46" x2="${W - 10}" y1="${y(v)}" y2="${y(v)}" stroke="#262c38"/><text x="4" y="${y(v) + 4}">${v.toFixed(3)}</text>`; }
+  if (S.pos) { const col = inRange() ? "#14f195" : "#ff6b6b";
+    s += `<rect x="46" width="${W - 56}" y="${y(S.pos.hi)}" height="${y(S.pos.lo) - y(S.pos.hi)}" fill="${col}" opacity=".12"/>`;
+    s += `<line x1="46" x2="${W - 10}" y1="${y(S.pos.hi)}" y2="${y(S.pos.hi)}" stroke="${col}" stroke-dasharray="4 4"/><line x1="46" x2="${W - 10}" y1="${y(S.pos.lo)}" y2="${y(S.pos.lo)}" stroke="${col}" stroke-dasharray="4 4"/>`;
+    s += `<text x="${W - 120}" y="${y(S.pos.hi) - 5}">tick_upper</text><text x="${W - 120}" y="${y(S.pos.lo) + 14}">tick_lower</text>`; }
+  s += `<polyline fill="none" stroke="#9945ff" stroke-width="2.5" points="${h.map((v, i) => `${x(i)},${y(v)}`).join(" ")}"/>`;
+  s += `<circle cx="${x(h.length - 1)}" cy="${y(h.at(-1))}" r="4.5" fill="#9945ff"/>`;
+  $("chart").innerHTML = s;
+}
+
+let toastT; function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove("show"), 2600); }
+
+// ── Оқиғалар ──
+$("auto").onclick = () => { const st = STEPS[S.step]; if (!st) return; const before = S.log.length; st.run(); if (!S.log[0]?.err || S.log.length === before) S.step++; render(); };
+$("connect").onclick = () => { if (!S.connected) { connect(); if (S.step === 0) { S.step = 1; render(); } } };
+$("reset").onclick = () => { S = fresh(); render(); };
+$("dep").onclick = () => tx(`deposit ${$("depAmt").value} VLTA`, () => deposit(toRaw($("depAmt").value)));
+$("wd").onclick = () => tx(`withdraw ${$("wdAmt").value} share`, () => withdraw(toRaw($("wdAmt").value)));
+$("allocBtn").onclick = () => tx(`allocate ${$("allocAmt").value}`, () => allocate(toRaw($("allocAmt").value)));
+$("deallocBtn").onclick = () => tx(`deallocate ${$("allocAmt").value}`, () => deallocate(toRaw($("allocAmt").value)));
+$("swapBtn").onclick = () => tx(`swap ${$("swapAmt").value} VLTA→VLTB`, () => swapAtoB(toRaw($("swapAmt").value)));
+$("openBtn").onclick = () => tx(`open_position ±${$("rangePct").value}%`, () => openPosition(Number($("rangePct").value) || 5));
+$("collectBtn").onclick = () => tx("collect fees", collect);
+$("closeBtn").onclick = () => tx("close_position", closePosition);
+$("rebBtn").onclick = () => tx("rebalance", () => rebalance(Number($("rangePct").value) || 5));
+$("tradeBtn").onclick = () => tx("нарық саудалары", trades);
+$("pumpBtn").onclick = () => tx("баға +8%", () => movePrice(8));
+$("dumpBtn").onclick = () => tx("баға −8%", () => movePrice(-8));
+$("depAmt").oninput = render; $("wdAmt").oninput = render;
+render();
+</script>
+</body>
+</html>
