@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Liquidity Vault — Solana</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">
+      <span class="logo">◎</span>
+      <div>
+        <h1>Liquidity Vault</h1>
+        <p class="muted">Депозит → share-токен → Raydium CLMM стратегиясы</p>
+      </div>
+    </div>
+    <div class="wallet">
+      <select id="cluster" title="Желі">
+        <option value="devnet">Devnet</option>
+        <option value="localnet">Localnet</option>
+      </select>
+      <button id="connect" class="btn primary">Әмиянды қосу</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="card settings">
+      <label>Vault токенінің минті (underlying)
+        <input id="mint" placeholder="мысалы: VLTA минтінің адресі" spellcheck="false" />
+      </label>
+      <label>Program ID
+        <input id="program" spellcheck="false" />
+      </label>
+      <button id="load" class="btn">Жүктеу</button>
+    </section>
+
+    <div id="notice" class="notice hidden"></div>
+
+    <section class="grid stats">
+      <div class="card stat"><span class="muted">TVL (total_assets)</span><b id="tvl">—</b></div>
+      <div class="card stat"><span class="muted">Share бағасы</span><b id="price">—</b></div>
+      <div class="card stat"><span class="muted">Vault-тағы бос токен</span><b id="liquid">—</b></div>
+      <div class="card stat"><span class="muted">Стратегияда</span><b id="allocated">—</b></div>
+      <div class="card stat"><span class="muted">Депозит лимиті</span><b id="cap">—</b></div>
+      <div class="card stat"><span class="muted">Күйі</span><b id="status">—</b></div>
+    </section>
+
+    <section class="grid two">
+      <div class="card">
+        <h2>Менің позициям</h2>
+        <dl class="kv">
+          <dt>Әмиян</dt><dd id="me" class="mono">қосылмаған</dd>
+          <dt>Токен балансы</dt><dd id="myTokens">—</dd>
+          <dt>Share балансы</dt><dd id="myShares">—</dd>
+          <dt>Share құны</dt><dd id="myValue">—</dd>
+          <dt>Үлесім</dt><dd id="myPct">—</dd>
+        </dl>
+        <button id="airdrop" class="btn small ghost hidden">+1 SOL airdrop</button>
+      </div>
+
+      <div class="card">
+        <div class="tabs">
+          <button class="tab active" data-tab="deposit">Депозит</button>
+          <button class="tab" data-tab="withdraw">Шығару</button>
+        </div>
+
+        <form id="depositForm" class="op">
+          <label>Сома (токен)
+            <div class="input-row">
+              <input id="depositAmount" inputmode="decimal" placeholder="0.0" autocomplete="off" />
+              <button type="button" id="depositMax" class="btn small ghost">MAX</button>
+            </div>
+          </label>
+          <p class="preview" id="depositPreview">Аласыз: — share</p>
+          <button class="btn primary wide" id="depositBtn">Депозит салу</button>
+        </form>
+
+        <form id="withdrawForm" class="op hidden">
+          <label>Share саны
+            <div class="input-row">
+              <input id="withdrawAmount" inputmode="decimal" placeholder="0.0" autocomplete="off" />
+              <button type="button" id="withdrawMax" class="btn small ghost">MAX</button>
+            </div>
+          </label>
+          <p class="preview" id="withdrawPreview">Қайтарылады: — токен</p>
+          <button class="btn primary wide" id="withdrawBtn">Шығару</button>
+        </form>
+      </div>
+    </section>
+
+    <section class="card">
+      <h2>Raydium CLMM стратегиясы</h2>
+      <dl class="kv" id="strategyBox">
+        <dt>Стратегия</dt><dd id="stratState">—</dd>
+        <dt>Пул</dt><dd id="pool" class="mono">—</dd>
+        <dt>Ағымдағы баға / тик</dt><dd id="poolPrice">—</dd>
+        <dt>Позиция диапазоны</dt><dd id="range">—</dd>
+        <dt>Позиция күйі</dt><dd id="rangeState">—</dd>
+      </dl>
+      <p class="muted small">Позицияны ашу / комиссия жинау / rebalance — тек әкімші, <code>yarn week13 …</code> скриптімен.</p>
+    </section>
+
+    <section class="card">
+      <h2>Транзакциялар</h2>
+      <ul id="log" class="log"><li class="muted">Әзірге жоқ</li></ul>
+    </section>
+  </main>
+
+  <footer class="muted small">Solana Superteam курсы · 14-апта · Capstone</footer>
+
+  <script type="module" src="./src/main.js"></script>
+</body>
+</html>
